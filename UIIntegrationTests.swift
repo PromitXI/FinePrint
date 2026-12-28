@@ -172,7 +172,43 @@ final class UITestRun {
                     self.check(self.element("TreeSelect.root/k0/k0/i1/k0") == nil, "collapsing a branch removes its descendant rows")
                     self.delegate.model.language = .python
                     self.delegate.model.responseVariable = "response"
-                    self.checkFindAndErrors()
+                    self.checkDottedKeys()
+                }
+            }
+        }
+    }
+    func checkDottedKeys() {
+        delegate.model.presentation = .text
+        delegate.model.loadExample(#"{"user.name":"literal key value","user":{"name":"nested value"}}"#)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            let clean = self.editor("Clean")!
+            clean.setSelectedRange((clean.string as NSString).range(of: "literal key value"))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.check(self.delegate.model.snippet == #"value = response["user.name"]"#, "literal dotted key selects one path step")
+                self.check(self.editor("Selected value")?.string == #""literal key value""#, "literal dotted key value appears beside snippet")
+                self.capture("fineprint-literal-key.png")
+                clean.setSelectedRange((clean.string as NSString).range(of: "nested value"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.check(self.delegate.model.snippet == #"value = response["user"]["name"]"#, "nested key selects two path steps")
+                    self.check(self.editor("Selected value")?.string == #""nested value""#, "nested selection replaces displayed value")
+                    self.delegate.model.language = .jsonPath
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        self.check(self.editor("Selected value")?.string == #""nested value""#, "language switch keeps selected value")
+                        self.delegate.model.presentation = .tree
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            self.press("TreeDisclosure.root/k1")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                                self.press("TreeSelect.root/k1/k0")
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                    self.check(self.delegate.model.snippet == #"$["user"]["name"]"#, "tree dotted-key fixture keeps nested JSONPath")
+                                    self.check(self.editor("Selected value")?.string == #""nested value""#, "tree selection displays value beside query")
+                                    self.capture("fineprint-nested-key.png")
+                                    self.delegate.model.language = .python
+                                    self.checkFindAndErrors()
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -187,6 +223,7 @@ final class UITestRun {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 self.check(self.delegate.model.error != nil && self.delegate.model.output.isEmpty, "invalid input clears stale output")
                 self.check(self.delegate.model.selected == nil && self.delegate.model.snippet.isEmpty, "invalid input clears access code")
+                self.check(self.editor("Selected value")?.string.isEmpty == true, "invalid input clears selected value")
                 self.delegate.model.loadExample("")
                 self.check(self.delegate.model.error == nil && self.delegate.model.parsed == nil, "empty input returns to ready state")
                 self.finish(success: true)

@@ -19,6 +19,21 @@ FinePrint is a native macOS app for formatting and exploring JSON, Python dictio
 - **Choose your appearance.** System, Light, and Dark modes; green controls in Dark mode, blue controls in Light mode, and independent Dracula-style syntax colors with pink highlights.
 - **Keep data local.** No accounts, network requests, clipboard monitoring, or automatic input history. Nothing pasted is executed.
 
+## Confirm the selected value
+
+Current source (2.6) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
+
+Try **Examples → Literal dotted key vs nested key**:
+
+```json
+{"user.name":"literal key value","user":{"name":"nested value"}}
+```
+
+- `response["user.name"]` selects `"literal key value"`.
+- `response["user"]["name"]` selects `"nested value"`.
+
+The distinction is covered by regression checks in Python, JavaScript, JSONPath, jq, and both text/tree selection.
+
 ## Example
 
 Paste:
@@ -71,9 +86,9 @@ The build script produces a universal app for **Apple silicon and Intel** and ad
 ./test-ui.sh
 ```
 
-`test.sh` runs 281 formatter and access/query checks, including executing generated jq filters. It requires jq at `/usr/bin/jq`. The app itself does not depend on jq.
+`test.sh` runs 296 formatter and access/query checks, including executing generated jq filters. It requires jq at `/usr/bin/jq`. The app itself does not depend on jq.
 
-`test-ui.sh` runs 22 tree-model checks and 35 native interface checks on Apple silicon. It opens a temporary test window, exercises the interface, and exits. Reports and screenshots are written to the system temporary directory; set `FINEPRINT_UI_TEST_OUTPUT` to choose another folder.
+`test-ui.sh` runs 22 tree-model checks and 45 native interface checks on Apple silicon. It opens a temporary test window, exercises the interface, and exits. Reports and screenshots are written to the system temporary directory; set `FINEPRINT_UI_TEST_OUTPUT` to choose another folder.
 
 ## Query semantics and limits
 

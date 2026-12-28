@@ -72,9 +72,33 @@ import Foundation
         try inspectionChecks()
         try structureChecks()
         try AccessFormatTests.run(check: check)
+        try dottedKeyChecks()
         print("Passed \(checks) formatter and value-access checks.")
     }
     static func tryParse(_ text: String) -> Bool { (try? ParsedInput.parse(text)) != nil }
+    static func dottedKeyChecks() throws {
+        let d = try document(#"{"user.name":"literal key value","user":{"name":"nested value"}}"#)
+        let literal = target(d, text: "literal key value")!
+        let nested = target(d, text: "nested value")!
+        check(literal.sourcePath == #"response["user.name"]"#, "literal dotted key stays one dictionary key")
+        check(nested.sourcePath == #"response["user"]["name"]"#, "nested key remains two steps")
+        check(literal.displayedValue == #""literal key value""#, "literal key displays its exact quoted value")
+        check(nested.displayedValue == #""nested value""#, "nested key displays a different exact value")
+        check(target(d, text: "\"user.name\"")?.displayedValue == literal.displayedValue, "selecting dotted key shows corresponding value")
+        check(literal.snippet(language: .javascript) == #"const value = response["user.name"];"#, "JavaScript literal dotted key")
+        check(nested.snippet(language: .javascript) == #"const value = response["user"]["name"];"#, "JavaScript nested key")
+        check(literal.snippet(language: .jsonPath) == #"$["user.name"]"#, "JSONPath literal dotted key")
+        check(nested.snippet(language: .jsonPath) == #"$["user"]["name"]"#, "JSONPath nested key")
+        check(literal.snippet(language: .jq) == #".["user.name"]"#, "jq literal dotted key")
+        check(nested.snippet(language: .jq) == #".["user"]["name"]"#, "jq nested key")
+        let empty = try document(#"{"a":"","b":null,"c":"null"}"#)
+        check(target(empty, text: "\"\"")?.displayedValue == "\"\"", "empty string is explicit")
+        check(target(empty, text: "null")?.displayedValue == "null", "null remains a null value")
+        check(target(empty, text: "\"null\"")?.displayedValue == "\"null\"", "string null retains quotes")
+        let long = String(repeating: "x", count: 200)
+        let longDoc = try document("{\"a\":\"" + long + "\"}")
+        check(target(longDoc, text: long)?.displayedValue == "\"" + long + "\"", "value box retains values beyond old preview limit")
+    }
 
     static func document(_ text: String, json: Bool = false, decode: Bool = false, indent: Int = 4) throws -> InspectedDocument {
         let p = try ParsedInput.parse(text)

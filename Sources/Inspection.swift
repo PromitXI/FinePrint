@@ -33,6 +33,13 @@ struct InspectionTarget {
     let path: [AccessStep]
     let type: String
     let preview: String
+    var value: Value? = nil
+    var valueIsJSON = false
+
+    var displayedValue: String {
+        guard let value else { return preview }
+        return (try? PrettyPrinter(indent: 2, json: valueIsJSON, decodeStrings: false).render(value)) ?? preview
+    }
 
     var sourcePath: String? { sourcePath(rootName: "response") }
 
@@ -197,7 +204,7 @@ final class DocumentRenderer {
         case .array: type = json ? "JSON array (list)" : "Python list"
         default: type = value.typeName(json: json)
         }
-        targets.append(InspectionTarget(range: NSRange(location: start, length: length - start), path: path, type: type, preview: value.inspectionPreview))
+        targets.append(InspectionTarget(range: NSRange(location: start, length: length - start), path: path, type: type, preview: value.inspectionPreview, value: value, valueIsJSON: json))
     }
     private func key(_ name: String, value: Value, path: [AccessStep]) {
         let start = length; append(printer.quote(name)); mark(from: start, value: value, path: path)

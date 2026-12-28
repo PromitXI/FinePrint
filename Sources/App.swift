@@ -41,6 +41,7 @@ final class Workspace: ObservableObject {
     private let parserQueue = DispatchQueue(label: "app.fineprint.parser", qos: .userInitiated)
     var findInClean: (() -> Void)?
     var snippet: String { selected?.snippet(language: language, rootName: responseVariable) ?? "" }
+    var selectedValueText: String { selected?.displayedValue ?? "" }
     var variableError: String? { language.responseVariableError(responseVariable) }
     var snippetError: String? { selected?.snippetError(language: language, rootName: responseVariable) ?? variableError }
     var canCopyCode: Bool { selected != nil && !busy && snippetError == nil }
@@ -194,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func systemTheme() { model.theme = .system }
     @objc func lightTheme() { model.theme = .light }
     @objc func darkTheme() { model.theme = .dark }
-    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.5", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
+    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.6", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
     private func buildMenu() {
         let main = NSMenu()
         func submenu(_ title: String) -> NSMenu { let menu = NSMenu(title: title); let item = NSMenuItem(title: title, action: nil, keyEquivalent: ""); item.submenu = menu; main.addItem(item); return menu }

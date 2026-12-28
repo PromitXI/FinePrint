@@ -108,7 +108,7 @@ final class TreeNode: Identifiable {
         default: type = value.typeName(json: isJSON)
         }
         return InspectionTarget(range: NSRange(location: NSNotFound, length: 0), path: path,
-                                type: type, preview: value.inspectionPreview)
+                                type: type, preview: value.inspectionPreview, value: value, valueIsJSON: isJSON)
     }
 
     /// The ordinal component of the ID keeps duplicate keys and repeated values

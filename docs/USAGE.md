@@ -87,3 +87,7 @@ The source is organized into parsing (`Formatter.swift`), value access and queri
 See the repository README for a feature overview and contribution instructions.
 
 Query references: [JSONPath RFC 9535](https://www.rfc-editor.org/rfc/rfc9535.html) and the [jq manual](https://jqlang.org/manual/).
+
+## Selected-value confirmation (source version 2.6)
+
+The Selected Value box beside the snippet shows the exact selected value, with strings quoted. Both boxes update together in Text and Tree. Use Examples → Literal dotted key vs nested key to compare `response["user.name"]` with `response["user"]["name"]`. The v2.5 packaged release predates this feature; build current main to try it.
