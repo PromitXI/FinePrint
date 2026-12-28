@@ -41,6 +41,14 @@ Or select jq:
 
 ![Collapsible tree and jq output](assets/tree.png)
 
+## Download and install
+
+[**Download FinePrint 2.5 for Mac**](https://github.com/PromitXI/FinePrint/releases/download/v2.5/FinePrint-2.5-Mac.zip) · [Release notes and checksums](https://github.com/PromitXI/FinePrint/releases/tag/v2.5)
+
+Unzip the download, drag **FinePrint.app** into **Applications**, and open it. Quit any older running copy first. Requires macOS 13 or later; the same download supports Apple silicon and Intel Macs.
+
+The app is ad-hoc signed and not Apple-notarized. If macOS blocks it, attempt to open it once, then use **System Settings → Privacy & Security → Open Anyway**. See the release notes for details.
+
 ## Build and run
 
 Requires **macOS 13 or later** and Apple's command-line developer tools. There are no third-party app dependencies.
