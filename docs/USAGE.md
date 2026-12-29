@@ -95,3 +95,5 @@ The Selected Value box beside the snippet shows the exact selected value, with s
 ## Inspector drawer
 
 Click the chevron/Get this value header or press Option–Command–I to collapse or reopen the lower inspector. It retains your selection, variable name, language, snippet, and value.
+
+Unwrapped field=value model dumps are supported in source version 2.9, including nested Tool(...) values and backslash/newline continuations between tokens. JSON view uses direct root keys; named nested objects use $fields.

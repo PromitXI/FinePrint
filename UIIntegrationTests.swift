@@ -204,10 +204,64 @@ final class UITestRun {
                                     self.check(self.editor("Selected value")?.string == #""nested value""#, "tree selection displays value beside query")
                                     self.capture("fineprint-nested-key.png")
                                     self.delegate.model.language = .python
-                                    self.checkFindAndErrors()
+                                    self.checkFieldDump()
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+    func scrollFieldTree() {
+        func find(_ root: NSView) -> NSScrollView? {
+            if let scroll = root as? NSScrollView, let document = scroll.documentView, !(document is NSTextView) { return scroll }
+            for child in root.subviews { if let scroll = find(child) { return scroll } }
+            return nil
+        }
+        guard let root = delegate.window.contentView, let scroll = find(root), let document = scroll.documentView else { return }
+        let y = min(CGFloat(300), max(0, document.frame.height - scroll.contentView.bounds.height))
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+    func checkFieldDump() {
+        delegate.model.presentation = .text
+        delegate.model.jsonOutput = false
+        delegate.model.loadExample(fieldDumpExampleInput)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            self.check(self.delegate.model.parsed?.label == "Python field=value output", "field dump format detected in native UI")
+            let clean = self.editor("Clean")!
+            self.check(clean.string.hasPrefix("name=\"orders\"\ntitle=None"), "field dump is formatted on separate lines")
+            clean.setSelectedRange((clean.string as NSString).range(of: "get_order_status"))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                self.check(self.delegate.model.snippet == "value = response.tools[0].name", "field dump nested Tool path in text")
+                self.check(self.editor("Selected value")?.string == "\"get_order_status\"", "nested Tool value displayed")
+                self.capture("fineprint-field-dump.png")
+                self.delegate.model.presentation = .tree
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.scrollFieldTree()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.press("TreeDisclosure.root/f10")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        self.scrollFieldTree()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.press("TreeDisclosure.root/f10/i0")
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            self.scrollFieldTree()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            self.press("TreeSelect.root/f10/i0/f0")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                self.check(self.delegate.model.snippet == "value = response.tools[0].name", "field dump tree preserves attribute access")
+                                self.delegate.model.language = .jq
+                                self.check(self.delegate.model.snippet == #".["tools"][0]["$fields"]["name"]"#, "jq field dump uses direct root plus named Tool wrapper")
+                                self.capture("fineprint-field-tree.png")
+                                self.delegate.model.language = .python
+                                self.checkFindAndErrors()
+                            }
+                            }
+                        }
+                        }
+                    }
                     }
                 }
             }
@@ -254,7 +308,7 @@ final class UITestRun {
         app.applicationIconImage = NSImage(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("AppIcon.icns").path)
         let run = UITestRun(); app.delegate = run.delegate
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { run.start() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { run.check(false, "UI test timed out") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 35) { run.check(false, "UI test timed out") }
         withExtendedLifetime(run) { app.run() }
     }
 }

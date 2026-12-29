@@ -47,6 +47,7 @@ struct MainView: View {
             Divider().frame(height: 25).padding(.horizontal, 3)
             Menu {
                 Button("SDK tool-call response", action: model.example)
+                Button("Python field=value model output") { model.loadExample(fieldDumpExampleInput) }
                 Button("JSON API response") { model.loadExample(#"{"data":{"orders":[{"id":"A102","status":"completed","customer":{"name":"Avery"},"items":[{"sku":"FP-01","quantity":2}]}]}}"#) }
                 Button("Literal dotted key vs nested key") { model.loadExample(#"{"user.name":"literal key value","user":{"name":"nested value"}}"#) }
                 Button("Python list of dictionaries") { model.loadExample("[{'id': 'A102', 'status': 'completed', 'items': [{'sku': 'FP-01', 'qty': 2}]}]") }

@@ -81,6 +81,10 @@ enum AccessFormatTests {
         let projection = try PrettyPrinter(indent: 4, json: true, decodeStrings: false).render(parsedSDK.value)
         check(try evaluateJQ(SDK.snippet(language: .jq), input: projection) == #""get_order_status""#, "jq SDK projection filter executes")
         check(try evaluateJQ(decoded.snippet(language: .jq), input: projection) == #""A102""#, "jq fromjson extraction executes")
+        let dump = try ParsedInput.parse(fieldDumpExampleInput)
+        let dumpJSON = try PrettyPrinter(indent: 2, json: true, decodeStrings: false).render(dump.value)
+        let dumpTool = try renderedTarget(fieldDumpExampleInput, selecting: "get_order_status")
+        check(try evaluateJQ(dumpTool.snippet(language: .jq), input: dumpJSON) == #""get_order_status""#, "jq extracts nested Tool from field-dump JSON")
         let weirdKeys = ["a.b", "space key", "quote\"key", "\\(1+1)", "\n", "", "🎉"]
         for key in weirdKeys {
             let input = String(data: try JSONSerialization.data(withJSONObject: [key: 42]), encoding: .utf8)!

@@ -21,7 +21,7 @@ FinePrint is a native macOS app for formatting and exploring JSON, Python dictio
 
 ## Confirm the selected value
 
-Current source (2.8) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
+Current source (2.9) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
 
 Try **Examples → Literal dotted key vs nested key**:
 
@@ -86,9 +86,9 @@ The build script produces a universal app for **Apple silicon and Intel** and ad
 ./test-ui.sh
 ```
 
-`test.sh` runs 296 formatter and access/query checks, including executing generated jq filters. It requires jq at `/usr/bin/jq`. The app itself does not depend on jq.
+`test.sh` runs 338 formatter and access/query checks, including executing generated jq filters. It requires jq at `/usr/bin/jq`. The app itself does not depend on jq.
 
-`test-ui.sh` runs 22 tree-model checks and 45 native interface checks on Apple silicon. It opens a temporary test window, exercises the interface, and exits. Reports and screenshots are written to the system temporary directory; set `FINEPRINT_UI_TEST_OUTPUT` to choose another folder.
+`test-ui.sh` runs 22 tree-model checks and 54 native interface checks on Apple silicon. It opens a temporary test window, exercises the interface, and exits. Reports and screenshots are written to the system temporary directory; set `FINEPRINT_UI_TEST_OUTPUT` to choose another folder.
 
 ## Query semantics and limits
 
@@ -123,3 +123,7 @@ The icon was generated with OpenAI image generation and is included with the pro
 Click the chevron beside **Get this value** to collapse or reopen the value-inspector drawer, or press **Option–Command–I**. The editor panes gain the freed space; selected data, snippet, and variable settings remain available when reopened.
 
 Both pane headers include a **Copy** button: Messy copies the full original input, and Clean copies the full formatted output. The buttons briefly show **Copied** after use.
+
+## Python model field dumps
+
+Current source also accepts unwrapped `field=value` output, including nested SDK constructors and backslash/newline continuations between tokens. Try **Examples → Python field=value model output**. Fields are indented individually without inventing a model class name. JSON conversion creates a plain root object; named nested constructors retain the existing `$type` / `$fields` representation. For example, selecting a nested tool name gives `response.tools[0].name` in Python and `.["tools"][0]["$fields"]["name"]` in jq. Duplicate fields and incomplete input are rejected. The v2.5 packaged download predates this feature; build main to use it.

@@ -4,10 +4,12 @@ indirect enum Value {
     case string(String), number(String), bool(Bool), null
     case array([Value]), tuple([Value]), dictionary([(Value, Value)])
     case object(String, [Value], [(String, Value)])
+    case fields([(String, Value)])
 
     var containsObject: Bool {
         switch self {
         case .object: return true
+        case .fields(let fields): return fields.contains { $0.1.containsObject }
         case .array(let values), .tuple(let values): return values.contains { $0.containsObject }
         case .dictionary(let pairs): return pairs.contains { $0.0.containsObject || $0.1.containsObject }
         default: return false
@@ -20,6 +22,7 @@ indirect enum Value {
         case .array(let a), .tuple(let a): return a.reduce(0) { $0 + $1.embeddedJSONCount }
         case .dictionary(let d): return d.reduce(0) { $0 + $1.1.embeddedJSONCount }
         case .object(_, let a, let fields): return a.reduce(0) { $0 + $1.embeddedJSONCount } + fields.reduce(0) { $0 + $1.1.embeddedJSONCount }
+        case .fields(let fields): return fields.reduce(0) { $0 + $1.1.embeddedJSONCount }
         default: return 0
         }
     }
@@ -50,15 +53,52 @@ final class Parser {
         return ParseFailure(message: message, line: prefix.filter { $0 == "\n" }.count + 1,
                             column: prefix.reversed().prefix { $0 != "\n" }.count + 1)
     }
-    private func space() { while let c = current, (json ? [" ", "\n", "\r", "\t"].contains(c) : c.isWhitespace) { index += 1 } }
+    @discardableResult private func space() -> Bool {
+        let start = index
+        while let c = current {
+            if json ? [" ", "\n", "\r", "\t"].contains(c) : c.isWhitespace { index += 1 }
+            else if !json && c == "\\" && index + 1 < chars.count && chars[index + 1] == "\n" { index += 2 }
+            else { break }
+        }
+        return index > start
+    }
     @discardableResult private func take(_ c: Character) -> Bool { space(); if current == c { index += 1; return true }; return false }
     private func require(_ c: Character) throws { guard take(c) else { throw fail("Expected '\(c)'") } }
     func parse() throws -> Value {
         space()
+        if !json {
+            let start = index
+            let isDump = (try? fieldIdentifier()) != nil && take("=")
+            index = start
+            if isDump { return try fieldDump() }
+        }
         let value = try value()
         space()
         guard index == chars.count else { throw fail("Unexpected text after the value") }
         return value
+    }
+    private func fieldIdentifier() throws -> String {
+        let name = try identifier()
+        guard !name.contains(".") else { throw fail("Field names must be identifiers") }
+        return name
+    }
+    private func fieldDump() throws -> Value {
+        depth += 1
+        defer { depth -= 1 }
+        var fields: [(String, Value)] = []
+        var names = Set<String>()
+        while true {
+            let name = try fieldIdentifier()
+            guard names.insert(name).inserted else { throw fail("Duplicate field '\(name)'") }
+            try require("=")
+            fields.append((name, try value()))
+            let separated = space()
+            if current == nil { return .fields(fields) }
+            if take(",") {
+                space()
+                if current == nil { return .fields(fields) }
+            } else if !separated { throw fail("Expected whitespace or ',' between fields") }
+        }
     }
     private func value() throws -> Value {
         depth += 1
@@ -242,7 +282,10 @@ final class Parser {
 struct ParsedInput {
     let value: Value
     let isJSON: Bool
-    var syntaxName: String { isJSON ? "JSON" : value.containsObject ? "Python representation" : "Python literal" }
+    var syntaxName: String {
+        if case .fields = value { return "Python field=value output" }
+        return isJSON ? "JSON" : value.containsObject ? "Python representation" : "Python literal"
+    }
     var structureSummary: String { value.structureSummary(json: isJSON) }
     var embeddedSummary: String? {
         var descriptions: [String] = []
@@ -262,6 +305,8 @@ struct ParsedInput {
             case .object(_, let args, let fields):
                 for (index, child) in args.enumerated() { visit(child, path: path + ".<argument \(index)>") }
                 for (name, child) in fields { visit(child, path: path + "." + name); if descriptions.count >= 3 { break } }
+            case .fields(let fields):
+                for (name, child) in fields { visit(child, path: path + "." + name); if descriptions.count >= 3 { break } }
             default: break
             }
         }
@@ -270,6 +315,7 @@ struct ParsedInput {
         return descriptions.prefix(2).joined(separator: "  ·  ") + (descriptions.count > 2 ? "  ·  …" : "")
     }
     var label: String {
+        if case .fields = value { return "Python field=value output" }
         if isJSON {
             switch value { case .dictionary: return "JSON object"; case .array: return "JSON array"; default: return "JSON value" }
         }
@@ -282,6 +328,7 @@ struct ParsedInput {
         case .array(let a): return "List · \(a.count) \(a.count == 1 ? "item" : "items")" + (value.containsObject ? " · contains object representations" : "")
         case .dictionary(let d): return "Dictionary · \(d.count) \(d.count == 1 ? "entry" : "entries")"
         case .object(let name, _, _): return name
+        case .fields(let fields): return "Field dump · \(fields.count) fields · original model attributes"
         default: return "Python syntax · parsed without executing code"
         }
     }
@@ -303,6 +350,7 @@ extension Value {
         case .tuple: return "Tuple"
         case .dictionary: return json ? "Object (dictionary)" : "Dictionary"
         case .object(let name, _, _): return name + " object"
+        case .fields: return "Field dump (model attributes)"
         case .string(let s):
             if let embedded = Value.embedded(s) {
                 if case .array = embedded { return "String containing a JSON array" }
@@ -373,6 +421,9 @@ struct PrettyPrinter {
             }
             let rows = try args.map { try render($0, level: level + 1) } + fields.map { try $0.0 + "=" + render($0.1, level: level + 1) }
             return block(name + "(", ")", rows)
+        case .fields(let fields):
+            if json { return try render(.dictionary(fields.map { (.string($0.0), $0.1) }), level: level) }
+            return try fields.map { try $0.0 + "=" + render($0.1, level: level) }.joined(separator: "\n" + pad)
         }
     }
     func quote(_ string: String) -> String {
@@ -393,3 +444,8 @@ struct PrettyPrinter {
 }
 
 let exampleInput = #"[ResponseFunctionToolCall(arguments='{"order_id":"A102"}', call_id='call_7bdb80c6985446499735d07a89502f94', name='get_order_status', type='function_call', id='fc_01f88dbd95bee5c5006b30b82f29e487d0ab76b6857d2bb6ec', async\_=None, caller=None, namespace=None, status='completed')]"#
+
+let fieldDumpExampleInput = #"""
+name='orders' title=None version='' description=None website_url=None icons=None\
+meta={'io.modelcontextprotocol/serverInfo': {'name': 'orders', 'version': ''}} ttl_ms=0 cache_scope='private' next_cursor=None tools=[Tool(name='get_order_status', title=None, description='get the current status of the customers order', input_schema={'type': 'object', 'properties': {'order_id': {'type': 'string'}}, 'required': ['order_id']}, execution=None, output_schema={'properties': {'result': {'type': 'string'}}, 'required': ['result'], 'type': 'object'}, icons=None, annotations=None, meta=None)] result_type='complete'
+"""#

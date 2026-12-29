@@ -51,7 +51,7 @@ final class Workspace: ObservableObject {
     var snippetHint: String {
         if let snippetError { return snippetError }
         if language.usesResponseVariable { return "\(responseVariable) is your parsed API response. Paths refer to original input; decoding adds json.loads / JSON.parse where needed." }
-        return "Queries use the JSON view with Decode JSON strings off. SDK fields are inside $fields; jq is a filter, not a shell command."
+        return "Queries use JSON text with decoding off. Field dumps have direct root keys; named SDK objects use $fields. jq is a filter."
     }
     var conversionNote: String {
         if decodeStrings { return "Decoded JSON strings become values in Clean, copied output, and saved files." }
@@ -156,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
         useOriginalDockIcon()
         if CommandLine.arguments.contains("--demo") { model.example() }
+        if CommandLine.arguments.contains("--field-dump-demo") { model.loadExample(fieldDumpExampleInput) }
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { window.makeKeyAndOrderFront(nil); return true }
     @objc func showWindow() { window.makeKeyAndOrderFront(nil) }
@@ -204,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func systemTheme() { model.theme = .system }
     @objc func lightTheme() { model.theme = .light }
     @objc func darkTheme() { model.theme = .dark }
-    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.8", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
+    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.9", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
     private func buildMenu() {
         let main = NSMenu()
         func submenu(_ title: String) -> NSMenu { let menu = NSMenu(title: title); let item = NSMenuItem(title: title, action: nil, keyEquivalent: ""); item.submenu = menu; main.addItem(item); return menu }

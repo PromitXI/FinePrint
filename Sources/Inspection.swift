@@ -25,7 +25,7 @@ enum RootVariable {
 }
 
 enum AccessStep {
-    case index(Int), key(Value), attribute(String), decodeJSON, unavailable(String)
+    case index(Int), key(Value), attribute(String), field(String), decodeJSON, unavailable(String)
 }
 
 struct InspectionTarget {
@@ -82,7 +82,7 @@ struct InspectionTarget {
                     guard case .string = key else { throw RenderFailure(message: "This Python dictionary uses a non-string key. Choose Python to access it.") }
                 }
                 expression += "[" + (try Self.keyLiteral(key, language: language)) + "]"
-            case .attribute(let name):
+            case .attribute(let name), .field(let name):
                 if language == .javascript { expression += "[" + Self.quote(name) + "]" }
                 else if Self.pythonAttribute(name) { expression += "." + name }
                 else {
@@ -115,6 +115,7 @@ struct InspectionTarget {
             case .attribute(let name):
                 // The JSON view encodes SDK constructors as {$type, $fields, $args}.
                 expression += "[\"$fields\"][" + Self.quote(name) + "]"
+            case .field(let name): expression += "[" + Self.quote(name) + "]"
             case .decodeJSON:
                 guard language == .jq else { throw RenderFailure(message: "Standard JSONPath cannot decode a JSON string. Choose jq, Python, or JavaScript to extract values inside it.") }
                 expression += " | fromjson | ."
@@ -172,6 +173,7 @@ extension Value {
         case .array(let a), .tuple(let a): return "\(a.count) \(a.count == 1 ? "item" : "items")"
         case .dictionary(let d): return "\(d.count) \(d.count == 1 ? "entry" : "entries")"
         case .object(let name, _, let fields): return "\(name) · \(fields.count) fields"
+        case .fields(let fields): return "\(fields.count) model fields"
         }
     }
 }
@@ -290,6 +292,22 @@ final class DocumentRenderer {
                         let keyStart = length; append(name); mark(from: keyStart, value: field, path: childPath); append("=")
                         try emit(field, path: childPath, level: level + 1, decode: decode)
                     }
+                }
+            }
+        case .fields(let fields):
+            if printer.json {
+                try block("{", "}", level: level, count: fields.count) { index in
+                    let (name, field) = fields[index]
+                    let childPath = path + [.field(name)]
+                    key(name, value: field, path: childPath); append(": ")
+                    try emit(field, path: childPath, level: level + 1, decode: decode)
+                }
+            } else {
+                for (index, pair) in fields.enumerated() {
+                    if index > 0 { append("\n" + String(repeating: " ", count: level * printer.indent)) }
+                    let childPath = path + [.field(pair.0)]
+                    let fieldStart = length; append(pair.0); mark(from: fieldStart, value: pair.1, path: childPath); append("=")
+                    try emit(pair.1, path: childPath, level: level, decode: decode)
                 }
             }
         }

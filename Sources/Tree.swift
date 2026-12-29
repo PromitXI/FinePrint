@@ -70,11 +70,12 @@ final class TreeNode: Identifiable {
         case .array(let values), .tuple(let values): return values.count
         case .dictionary(let pairs): return pairs.count
         case .object(_, let args, let fields): return args.count + fields.count
+        case .fields(let fields): return fields.count
         default: return 0
         }
     }
     var isContainer: Bool {
-        switch value { case .array, .tuple, .dictionary, .object: return true; default: return false }
+        switch value { case .array, .tuple, .dictionary, .object, .fields: return true; default: return false }
     }
     var typeLabel: String {
         switch value {
@@ -82,6 +83,7 @@ final class TreeNode: Identifiable {
         case .array: return isJSON ? "JSON array" : "List"
         case .string(let string) where Value.embedded(string) != nil: return "JSON string"
         case .object: return "SDK object"
+        case .fields: return "Model fields"
         default: return value.typeName(json: isJSON)
         }
     }
@@ -92,6 +94,7 @@ final class TreeNode: Identifiable {
         case .dictionary(let pairs): return "{\(pairs.count) \(pairs.count == 1 ? "entry" : "entries")}"
         case .object(let name, let args, let fields):
             return name + " · \(args.count + fields.count) \(args.count + fields.count == 1 ? "field" : "fields")"
+        case .fields(let fields): return "\(fields.count) fields"
         case .string(let string):
             let short = String(string.prefix(100))
             return PrettyPrinter(indent: 2, json: true, decodeStrings: false).quote(short + (string.count > 100 ? "…" : ""))
@@ -149,6 +152,10 @@ final class TreeNode: Identifiable {
             let (name, child) = fields[fieldIndex]
             return TreeNode(id: id + "/f\(fieldIndex)", label: name, value: child,
                             path: path + [.attribute(name)], isJSON: isJSON, decodeStrings: decodeChildren)
+        case .fields(let fields):
+            let (name, child) = fields[index]
+            return TreeNode(id: id + "/f\(index)", label: name, value: child,
+                            path: path + [.field(name)], isJSON: false, decodeStrings: decodeChildren)
         default: return nil
         }
     }

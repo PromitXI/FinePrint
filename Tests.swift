@@ -73,7 +73,61 @@ import Foundation
         try structureChecks()
         try AccessFormatTests.run(check: check)
         try dottedKeyChecks()
+        try fieldDumpChecks()
         print("Passed \(checks) formatter and value-access checks.")
+    }
+    static func fieldDumpChecks() throws {
+        let parsed = try ParsedInput.parse(fieldDumpExampleInput)
+        check(!parsed.isJSON && parsed.label == "Python field=value output", "exact user payload detected as field dump")
+        guard case .fields(let fields) = parsed.value else { check(false, "field dump AST"); return }
+        check(fields.count == 12, "all original model fields retained")
+        let formatted = try output(fieldDumpExampleInput)
+        check(formatted.hasPrefix("name=\"orders\"\ntitle=None\nversion=\"\""), "plain fields on separate lines without invented constructor")
+        check(formatted == (try output(formatted)), "field dump formatting is stable")
+        let doc = try document(fieldDumpExampleInput)
+        check(doc.text == formatted, "field dump text and annotated renderer agree")
+        let name = target(doc, text: "\"orders\"")!
+        check(name.snippet(language: .python) == "value = response.name", "root model field uses attribute")
+        check(name.snippet(language: .jsonPath) == #"$["name"]"#, "unwrapped root has no synthetic fields wrapper")
+        check(name.displayedValue == "\"orders\"", "field selected value")
+        let tool = target(doc, text: "get_order_status")!
+        check(tool.snippet(language: .python) == "value = response.tools[0].name", "nested Tool uses SDK attributes")
+        check(tool.snippet(language: .javascript) == #"const value = response["tools"][0]["name"];"#, "nested Tool JS path")
+        check(tool.snippet(language: .jsonPath) == #"$["tools"][0]["$fields"]["name"]"#, "JSONPath wraps only named Tool")
+        check(tool.snippet(language: .jq) == #".["tools"][0]["$fields"]["name"]"#, "jq field dump path")
+        let json = try output(fieldDumpExampleInput, json: true)
+        let data = try JSONSerialization.jsonObject(with: Data(json.utf8)) as! [String: Any]
+        check(data["name"] as? String == "orders" && data["$fields"] == nil && data["$type"] == nil, "JSON field dump direct object")
+        check((data["tools"] as? [[String: Any]])?.first?["$type"] as? String == "Tool", "JSON conversion retains Tool type")
+        check((data["title"] is NSNull) && data["ttl_ms"] as? Int == 0, "None and zero preserved")
+        let jsonDoc = try document(fieldDumpExampleInput, json: true)
+        check(jsonDoc.text == json, "JSON annotation layout agrees with formatter")
+        check(target(jsonDoc, text: "get_order_status")?.sourcePath == "response.tools[0].name", "JSON view retains original access path")
+        let continued = "name='orders'\\\ntitle=None tools=[\\\nTool(name='get_order_status',\\\ninput_schema={'type':\\\n'object'})]"
+        check(tryParse(continued), "continuations throughout nested containers")
+        check(tryParse(continued.replacingOccurrences(of: "\n", with: "\r\n")), "CRLF continuations")
+        check((try output("a='x=y z' b='comma, and ) brackets]' c='C:\\\\temp' d=True")).contains("x=y z"), "strings remain intact around field separators")
+        check((try output("a=1, b=2,")).contains("b=2"), "optional commas")
+        check((try output("a=Tool() b={} c=[]")).contains("a=Tool()"), "empty constructors and containers")
+        check(rejects("a=1b=2"), "missing field separator rejected")
+        check(rejects("a=1 a=2"), "duplicate model fields rejected")
+        check(rejects("a=1 garbage"), "stray text rejected")
+        check(rejects("a="), "missing model field value rejected")
+        check(rejects("a=1 b"), "missing equals rejected")
+        check(rejects("a=1\\"), "dangling continuation rejected")
+        check(rejects("a=1; print('x')"), "statements rejected")
+        check(rejects("a=__import__('os').system('x')"), "chained expressions rejected")
+        check(rejects("a=" + String(repeating: "[", count: 129) + "0" + String(repeating: "]", count: 129)), "field dumps retain nesting limit")
+        check((try? Parser("{\"a\":1,\\\n\"b\":2}", json: true).parse()) == nil, "strict JSON disallows continuations")
+        let encoded = try document(#"payload='{"x":42}' note='literal\\ntext'"#, decode: true)
+        check(target(encoded, text: "42")?.sourcePath == #"json.loads(response.payload)["x"]"#, "field dump encoded JSON path")
+        for spaces in [2,4] {
+            for jsonView in [false,true] {
+                for decode in [false,true] {
+                    check((try output(fieldDumpExampleInput, json: jsonView, decode: decode, indent: spaces)) == (try document(fieldDumpExampleInput, json: jsonView, decode: decode, indent: spaces)).text, "all field dump render modes agree")
+                }
+            }
+        }
     }
     static func tryParse(_ text: String) -> Bool { (try? ParsedInput.parse(text)) != nil }
     static func dottedKeyChecks() throws {
