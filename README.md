@@ -21,7 +21,7 @@ FinePrint is a native macOS app for formatting and exploring JSON, Python dictio
 
 ## Confirm the selected value
 
-Current source (2.6) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
+Current source (2.7) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
 
 Try **Examples → Literal dotted key vs nested key**:
 
@@ -119,3 +119,5 @@ Issues and pull requests are welcome. Describe the expected behavior and include
 [MIT](LICENSE) — use, modify, and redistribute FinePrint, including commercially, under the license terms.
 
 The icon was generated with OpenAI image generation and is included with the project. The app uses Apple's system frameworks and fonts; those remain subject to Apple's terms.
+
+Click the chevron beside **Get this value** to collapse or reopen the value-inspector drawer, or press **Option–Command–I**. The editor panes gain the freed space; selected data, snippet, and variable settings remain available when reopened.

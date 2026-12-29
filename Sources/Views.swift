@@ -195,70 +195,85 @@ struct InspectorView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(systemName: "chevron.left.forwardslash.chevron.right").foregroundStyle(Palette.accent)
-                Text("Get this value").font(.system(size: 13, weight: .semibold))
+                Button { model.inspectorExpanded.toggle() } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: model.inspectorExpanded ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.controlAccent)
+                        Image(systemName: "chevron.left.forwardslash.chevron.right").foregroundStyle(Palette.accent)
+                        Text("Get this value").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                    .help(model.inspectorExpanded ? "Collapse inspector · ⌥⌘I" : "Expand inspector · ⌥⌘I")
+                    .accessibilityLabel(model.inspectorExpanded ? "Collapse value inspector" : "Expand value inspector")
+                    .accessibilityValue(model.inspectorExpanded ? "Expanded" : "Collapsed")
                 if let selected = model.selected {
                     Text(selected.type).font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.accent)
                         .padding(.horizontal, 8).padding(.vertical, 4).background(Palette.accent.opacity(0.09), in: Capsule())
                 }
                 Spacer(minLength: 5)
-                ChoicePills(choices: CodeLanguage.allCases.map { ($0.rawValue, $0) }, selection: $model.language).frame(width: 294)
-                Button(action: model.copyCode) { Label(model.copiedCode ? "Copied" : "Copy code", systemImage: model.copiedCode ? "checkmark" : "doc.on.doc") }
-                    .buttonStyle(ToolButtonStyle()).disabled(!model.canCopyCode)
-            }.frame(height: 32)
-            HStack(spacing: 10) {
-                SmallLabel(text: model.language.usesResponseVariable ? "RESPONSE VARIABLE" : "QUERY ROOT")
-                if model.language.usesResponseVariable {
-                    TextField("response", text: $model.responseVariable)
-                        .textFieldStyle(.plain).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.text)
-                        .padding(.horizontal, 9).frame(width: 170, height: 27).background(Palette.inset, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(model.variableError == nil ? Palette.border : Palette.orange))
-                        .accessibilityLabel("Response variable").accessibilityIdentifier("ResponseVariable")
-                    if let error = model.variableError {
-                        Label(error, systemImage: "exclamationmark.circle").font(.system(size: 10)).foregroundStyle(Palette.orange).lineLimit(1).help(error)
-                    } else {
-                        Text("Your parsed response object").font(.system(size: 10)).foregroundStyle(Palette.secondary)
-                    }
+                if model.inspectorExpanded {
+                    ChoicePills(choices: CodeLanguage.allCases.map { ($0.rawValue, $0) }, selection: $model.language).frame(width: 294)
+                    Button(action: model.copyCode) { Label(model.copiedCode ? "Copied" : "Copy code", systemImage: model.copiedCode ? "checkmark" : "doc.on.doc") }
+                        .buttonStyle(ToolButtonStyle()).disabled(!model.canCopyCode)
                 } else {
-                    Text(model.language == .jsonPath ? "$" : ".").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.cyan)
-                    Text("Independent of the response variable name").font(.system(size: 10)).foregroundStyle(Palette.secondary)
+                    Text("Show snippet & selected value").font(.system(size: 10)).foregroundStyle(Palette.secondary)
                 }
-                Spacer(minLength: 0)
-            }.frame(height: 27)
-            if let path = model.selectedPath {
+            }.frame(height: 32)
+            if model.inspectorExpanded {
                 HStack(spacing: 10) {
-                    SmallLabel(text: model.language.usesResponseVariable ? "SOURCE PATH" : "QUERY")
-                    Text(path).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Palette.cyan).lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(path)
-                }.frame(height: 14)
-            }
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    SmallLabel(text: "GENERATED SNIPPET")
-                    ZStack(alignment: .topLeading) {
-                        CodeEditor(text: .constant(model.snippet), editable: false, highlight: true, onChange: {}, label: "Access code")
-                        if model.selected == nil {
-                            Text("Select a key or value in Clean to reveal its access code.")
-                                .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.secondary)
-                                .padding(16).allowsHitTesting(false)
+                    SmallLabel(text: model.language.usesResponseVariable ? "RESPONSE VARIABLE" : "QUERY ROOT")
+                    if model.language.usesResponseVariable {
+                        TextField("response", text: $model.responseVariable)
+                            .textFieldStyle(.plain).font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.text)
+                            .padding(.horizontal, 9).frame(width: 170, height: 27).background(Palette.inset, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(model.variableError == nil ? Palette.border : Palette.orange))
+                            .accessibilityLabel("Response variable").accessibilityIdentifier("ResponseVariable")
+                        if let error = model.variableError {
+                            Label(error, systemImage: "exclamationmark.circle").font(.system(size: 10)).foregroundStyle(Palette.orange).lineLimit(1).help(error)
+                        } else {
+                            Text("Your parsed response object").font(.system(size: 10)).foregroundStyle(Palette.secondary)
                         }
-                    }.frame(height: 82).background(Palette.inset).clipShape(RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border.opacity(0.7)))
-                }.frame(maxWidth: .infinity)
-                VStack(alignment: .leading, spacing: 6) {
-                    SmallLabel(text: "SELECTED VALUE")
-                    ZStack(alignment: .topLeading) {
-                        CodeEditor(text: .constant(model.selectedValueText), editable: false, highlight: true, onChange: {}, label: "Selected value")
-                        if model.selected == nil {
-                            Text("No value selected").font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.secondary)
-                                .padding(16).allowsHitTesting(false)
-                        }
-                    }.frame(height: 82).background(Palette.inset).clipShape(RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border.opacity(0.7)))
-                }.frame(width: 255)
+                    } else {
+                        Text(model.language == .jsonPath ? "$" : ".").font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.cyan)
+                        Text("Independent of the response variable name").font(.system(size: 10)).foregroundStyle(Palette.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }.frame(height: 27)
+                if let path = model.selectedPath {
+                    HStack(spacing: 10) {
+                        SmallLabel(text: model.language.usesResponseVariable ? "SOURCE PATH" : "QUERY")
+                        Text(path).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(Palette.cyan).lineLimit(1).truncationMode(.middle).textSelection(.enabled).help(path)
+                    }.frame(height: 14)
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        SmallLabel(text: "GENERATED SNIPPET")
+                        ZStack(alignment: .topLeading) {
+                            CodeEditor(text: .constant(model.snippet), editable: false, highlight: true, onChange: {}, label: "Access code")
+                            if model.selected == nil {
+                                Text("Select a key or value in Clean to reveal its access code.")
+                                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.secondary)
+                                    .padding(16).allowsHitTesting(false)
+                            }
+                        }.frame(height: 82).background(Palette.inset).clipShape(RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border.opacity(0.7)))
+                    }.frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: 6) {
+                        SmallLabel(text: "SELECTED VALUE")
+                        ZStack(alignment: .topLeading) {
+                            CodeEditor(text: .constant(model.selectedValueText), editable: false, highlight: true, onChange: {}, label: "Selected value")
+                            if model.selected == nil {
+                                Text("No value selected").font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.secondary)
+                                    .padding(16).allowsHitTesting(false)
+                            }
+                        }.frame(height: 82).background(Palette.inset).clipShape(RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Palette.border.opacity(0.7)))
+                    }.frame(width: 255)
+                }
+                Text(model.snippetHint)
+                    .font(.system(size: 10)).foregroundStyle(model.snippetError == nil ? Palette.secondary : Palette.orange).lineLimit(2)
+                    .help("Python SDK object fields use attributes. JavaScript assumes equivalent objects and arrays. Generated metadata has no source field.")
             }
-            Text(model.snippetHint)
-                .font(.system(size: 10)).foregroundStyle(model.snippetError == nil ? Palette.secondary : Palette.orange).lineLimit(2)
-                .help("Python SDK object fields use attributes. JavaScript assumes equivalent objects and arrays. Generated metadata has no source field.")
-        }.padding(14).panelCard()
+        }.padding(.horizontal, 14).padding(.vertical, model.inspectorExpanded ? 14 : 8).panelCard()
     }
 }

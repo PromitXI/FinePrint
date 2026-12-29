@@ -28,6 +28,7 @@ final class Workspace: ObservableObject {
     @Published var copiedCode = false
     @Published var busy = false
     @Published var selected: InspectionTarget?
+    @Published var inspectorExpanded = true
     @Published var responseVariable = "response" { didSet { copiedCode = false } }
     @Published var presentation = CleanPresentation.text { didSet { selected = nil; copiedCode = false } }
     @Published private(set) var documentRevision = 0
@@ -192,10 +193,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func saveOutput() { model.save() }
     @objc func showExample() { model.example() }
     @objc func format() { model.schedule(); focusClean() }
+    @objc func toggleInspector() { model.inspectorExpanded.toggle() }
     @objc func systemTheme() { model.theme = .system }
     @objc func lightTheme() { model.theme = .light }
     @objc func darkTheme() { model.theme = .dark }
-    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.6", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
+    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.7", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
     private func buildMenu() {
         let main = NSMenu()
         func submenu(_ title: String) -> NSMenu { let menu = NSMenu(title: title); let item = NSMenuItem(title: title, action: nil, keyEquivalent: ""); item.submenu = menu; main.addItem(item); return menu }
@@ -223,6 +225,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         add("Focus Messy", to: view, action: #selector(focusMessy), key: "1")
         add("Focus Clean", to: view, action: #selector(focusClean), key: "2")
         add("Format", to: view, action: #selector(format), key: "\r")
+        let inspector = add("Toggle Value Inspector", to: view, action: #selector(toggleInspector), key: "i")
+        inspector.keyEquivalentModifierMask = [.command, .option]
         view.addItem(.separator())
         add("System Appearance", to: view, action: #selector(systemTheme))
         add("Light Mode", to: view, action: #selector(lightTheme))
