@@ -109,6 +109,10 @@ struct MessyPane: View {
                 Image(systemName: "text.alignleft").foregroundStyle(Palette.orange)
                 Text("Messy").font(.system(size: 17, weight: .semibold, design: .rounded))
                 Spacer()
+                Button(action: model.copyInput) {
+                    Label(model.copiedInput ? "Copied" : "Copy", systemImage: model.copiedInput ? "checkmark" : "doc.on.doc")
+                }.buttonStyle(ToolButtonStyle()).disabled(model.input.isEmpty)
+                    .help("Copy the full original input").accessibilityLabel("Copy Messy")
                 Button { model.input = ""; model.schedule() } label: { Label("Clear", systemImage: "xmark.circle").font(.system(size: 11)) }
                     .buttonStyle(.plain).foregroundStyle(Palette.secondary).disabled(model.input.isEmpty)
             }.padding(.horizontal, 15).frame(height: 48)
@@ -142,6 +146,10 @@ struct CleanPane: View {
                 Image(systemName: "text.badge.checkmark").foregroundStyle(Palette.green)
                 Text("Clean").font(.system(size: 17, weight: .semibold, design: .rounded))
                 Spacer()
+                Button(action: model.copy) {
+                    Label(model.copied ? "Copied" : "Copy", systemImage: model.copied ? "checkmark" : "doc.on.doc")
+                }.buttonStyle(ToolButtonStyle()).disabled(model.output.isEmpty || model.busy)
+                    .help("Copy the full formatted output").accessibilityLabel("Copy Clean")
                 Button { model.findInClean?() } label: { Image(systemName: "magnifyingglass").font(.system(size: 12)) }
                     .buttonStyle(.plain).foregroundStyle(Palette.secondary).help("Find in Clean · ⌘F")
                 ChoicePills(choices: CleanPresentation.allCases.map { ($0.rawValue, $0) }, selection: $model.presentation).frame(width: 116)

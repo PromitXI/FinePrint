@@ -25,6 +25,7 @@ final class Workspace: ObservableObject {
     @Published var decodeStrings = false { didSet { refreshOutput() } }
     @Published var indentation = 4 { didSet { refreshOutput() } }
     @Published var copied = false
+    @Published var copiedInput = false
     @Published var copiedCode = false
     @Published var busy = false
     @Published var selected: InspectionTarget?
@@ -64,6 +65,7 @@ final class Workspace: ObservableObject {
         generation += 1
         let version = generation
         pending?.cancel()
+        copiedInput = false
         selected = nil; copiedCode = false
         documentRevision += 1
         let text = input
@@ -110,6 +112,11 @@ final class Workspace: ObservableObject {
         guard !output.isEmpty && !busy else { return }
         copyText(output); copied = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.copied = false }
+    }
+    func copyInput() {
+        guard !input.isEmpty else { return }
+        copyText(input); copiedInput = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { self.copiedInput = false }
     }
     func copyCode() {
         guard canCopyCode else { return }
@@ -197,7 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func systemTheme() { model.theme = .system }
     @objc func lightTheme() { model.theme = .light }
     @objc func darkTheme() { model.theme = .dark }
-    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.7", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
+    @objc func about() { NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "FinePrint", .applicationVersion: "2.8", .credits: NSAttributedString(string: "Messy → Clean. Find any value.\nWorks entirely on your Mac.")]) }
     private func buildMenu() {
         let main = NSMenu()
         func submenu(_ title: String) -> NSMenu { let menu = NSMenu(title: title); let item = NSMenuItem(title: title, action: nil, keyEquivalent: ""); item.submenu = menu; main.addItem(item); return menu }
