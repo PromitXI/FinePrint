@@ -21,7 +21,7 @@ FinePrint is a native macOS app for formatting and exploring JSON, Python dictio
 
 ## Confirm the selected value
 
-Current source (2.9) shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together. The packaged 2.5 download predates this feature; build the current source to use it.
+FinePrint 2.9 shows a **Selected Value** box beside the generated snippet. Strings remain quoted, and selecting another value updates both boxes together.
 
 Try **Examples → Literal dotted key vs nested key**:
 
@@ -58,7 +58,7 @@ Or select jq:
 
 ## Download and install
 
-[**Download FinePrint 2.5 for Mac**](https://github.com/PromitXI/FinePrint/releases/download/v2.5/FinePrint-2.5-Mac.zip) · [Release notes and checksums](https://github.com/PromitXI/FinePrint/releases/tag/v2.5)
+[**Download FinePrint 2.9 for Mac**](https://github.com/PromitXI/FinePrint/releases/download/v2.9/FinePrint-2.9-Mac.zip) · [Release notes and checksums](https://github.com/PromitXI/FinePrint/releases/tag/v2.9)
 
 Unzip the download, drag **FinePrint.app** into **Applications**, and open it. Quit any older running copy first. Requires macOS 13 or later; the same download supports Apple silicon and Intel Macs.
 
@@ -126,4 +126,4 @@ Both pane headers include a **Copy** button: Messy copies the full original inpu
 
 ## Python model field dumps
 
-Current source also accepts unwrapped `field=value` output, including nested SDK constructors and backslash/newline continuations between tokens. Try **Examples → Python field=value model output**. Fields are indented individually without inventing a model class name. JSON conversion creates a plain root object; named nested constructors retain the existing `$type` / `$fields` representation. For example, selecting a nested tool name gives `response.tools[0].name` in Python and `.["tools"][0]["$fields"]["name"]` in jq. Duplicate fields and incomplete input are rejected. The v2.5 packaged download predates this feature; build main to use it.
+FinePrint also accepts unwrapped `field=value` output, including nested SDK constructors and backslash/newline continuations between tokens. Try **Examples → Python field=value model output**. Fields are indented individually without inventing a model class name. JSON conversion creates a plain root object; named nested constructors retain the existing `$type` / `$fields` representation. For example, selecting a nested tool name gives `response.tools[0].name` in Python and `.["tools"][0]["$fields"]["name"]` in jq. Duplicate fields and incomplete input are rejected.
